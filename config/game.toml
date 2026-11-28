@@ -7,7 +7,7 @@ entry = 0x822AE660
 xdk = 5632
 out = "generated/game"
 partitions = 64
-library = "AArmy.dll"  # <exe>.dll, which the executable delay loads
+library = "aa_ts.dll"  # <exe>.dll, which the executable delay loads
 
 # extra entry points
 [functions]

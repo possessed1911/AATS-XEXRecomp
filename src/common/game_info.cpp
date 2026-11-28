@@ -178,7 +178,7 @@ const app::GameInfo app::kGame = {
     .settings = "settings.toml",                // settings file beside the exe
     .splash = L"splash",                        // optional splash.png or splash.bmp beside the exe
     .missing = L"Put the game in the assets folder: its disc image (.iso), or default.xex with its folders beside it.",
-    .images = {{"default.xex", "AArmy"}},       // each recompiled xex and its exe, for title launches
+    .images = {{"default.xex", "aa_ts"}},       // each recompiled xex and its exe, for title launches
     .options = {
         {"mouse_sensitivity", nullptr, &g_in.mouse_sensitivity},
         {"mouse_ads_sensitivity", nullptr, &g_in.mouse_ads_sensitivity},

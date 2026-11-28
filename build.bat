@@ -2,7 +2,7 @@
 setlocal
 set "GAME_TITLE=America's Army: True Soldiers"
 set "GAME_XEX=default.xex"
-set "GAME_EXE=AArmy"
+set "GAME_EXE=aa_ts"
 title %GAME_TITLE% - Build
 cd /d "%~dp0"
 echo.

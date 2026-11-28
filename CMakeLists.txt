@@ -38,4 +38,4 @@ if(NOT GAME_PARTITIONS)
 endif()
 
 # target name = GAME_EXE in build.bat, xex = GAME_XEX
-add_xex_image(AArmy default.xex game.toml ${GAME_PARTITIONS} game)
+add_xex_image(aa_ts default.xex game.toml ${GAME_PARTITIONS} game)

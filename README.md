@@ -9,8 +9,8 @@ This port was created using the [Xbox 360 XEX Recomp](https://github.com/TGP482/
 
 ## Installation
 
-- Put your game files in the `assets` folder. This can be an ISO, or the extracted data files.
-- Run `AArmy.exe`. The first start compiles the game's code for your PC, this only happens once.
+- Put your game files in the `assets` folder. This can be an ISO, or the extracted data files. An optional title update package (`TU_...`) can also be placed in `assets`.
+- Run `aa_ts.exe`. The first start compiles the game's code for your PC, this only happens once.
 - Recomp settings can be adjusted in `settings.toml` beside the exe.
 
 ## Features
@@ -34,6 +34,7 @@ This port was created using the [Xbox 360 XEX Recomp](https://github.com/TGP482/
 - **System Link / LAN** - LAN multiplayer with configurable local adapter IP (`lan_ip`) and direct join IP (`join_ip`), plus gamertag customization.
 - **Achievements** - Parses Xbox 360 achievement definitions directly from the game executable and displays unlock toast notifications.
 - **Audio** - XAudio2 output with Stereo, Surround, and Mono support, plus optional pause on focus loss.
+- **Title Updates** - Optional Xbox 360 title update package (`TU_...`) support when placed in `assets`, applying the delta patch and mounting its files as `update:`.
 
 ### Miscellaneous
 - **Boot Splash** - Place a `splash.png` (or `.bmp`) beside the exe to display a splash screen at launch.
