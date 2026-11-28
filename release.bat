@@ -24,7 +24,7 @@ rem the shader compiler DLLs, and the compiler folder without its work folder: n
 rem first start builds it
 where 7z >nul 2>nul
 if %errorlevel%==0 (
-    7z a "%GAME_EXE%.zip" ".\%OUT%\%GAME_EXE%.exe" ".\%OUT%\dxcompiler.dll" ".\%OUT%\dxil.dll" ".\%OUT%\avcodec-*.dll" ".\%OUT%\avutil-*.dll" ".\%OUT%\swresample-*.dll" ".\%OUT%\FFmpeg-LICENSE.txt" ".\%OUT%\release\assets" ".\%OUT%\compiler" .\README.md "%SDK%\THIRD_PARTY.txt" "%VCRUNTIME%\msvcp140.dll" "%VCRUNTIME%\vcruntime140.dll" "%VCRUNTIME%\vcruntime140_1.dll" -xr!work
+    7z a "%GAME_EXE%.zip" ".\%OUT%\%GAME_EXE%.exe" ".\%OUT%\dxcompiler.dll" ".\%OUT%\dxil.dll" ".\%OUT%\avcodec-*.dll" ".\%OUT%\avutil-*.dll" ".\%OUT%\swresample-*.dll" ".\%OUT%\FFmpeg-LICENSE.txt" ".\%OUT%\release\assets" ".\%OUT%\compiler" .\README.md .\splash.png "%SDK%\THIRD_PARTY.txt" "%VCRUNTIME%\msvcp140.dll" "%VCRUNTIME%\vcruntime140.dll" "%VCRUNTIME%\vcruntime140_1.dll" -xr!work
     exit /b %errorlevel%
 )
 set "STAGE=%OUT%\release\stage"
@@ -38,6 +38,7 @@ copy /y "%OUT%\avutil-*.dll" "%STAGE%\" >nul
 copy /y "%OUT%\swresample-*.dll" "%STAGE%\" >nul
 copy /y "%OUT%\FFmpeg-LICENSE.txt" "%STAGE%\" >nul
 copy /y "README.md" "%STAGE%\" >nul
+copy /y "splash.png" "%STAGE%\" >nul
 copy /y "%SDK%\THIRD_PARTY.txt" "%STAGE%\" >nul
 copy /y "%VCRUNTIME%\msvcp140.dll" "%STAGE%\" >nul
 copy /y "%VCRUNTIME%\vcruntime140.dll" "%STAGE%\" >nul

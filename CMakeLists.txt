@@ -40,3 +40,5 @@ endif()
 # target name = GAME_EXE in build.bat, xex = GAME_XEX
 add_xex_image(aa_ts default.xex game.toml ${GAME_PARTITIONS} game)
 target_sources(aa_ts PRIVATE app.rc)
+add_custom_command(TARGET aa_ts POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_CURRENT_SOURCE_DIR}/splash.png $<TARGET_FILE_DIR:aa_ts>)
