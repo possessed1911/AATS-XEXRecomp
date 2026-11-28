@@ -1,0 +1,112 @@
+# Recompiler input for default.xex, written by xex_symbols
+
+[xex]
+path = "assets/default.xex"
+title = 0x55530808
+entry = 0x822AE660
+xdk = 5632
+out = "generated/game"
+partitions = 64
+library = "AArmy.dll"  # <exe>.dll, which the executable delay loads
+
+# extra entry points
+[functions]
+
+# functions the host replaces or calls by name, 0 where the image has none
+[symbols]
+Crt_Ceil                             = 0x823CBFC8
+Crt_Cos                              = 0x823CC330
+Crt_Floor                            = 0x823CC008
+Crt_Fmod                             = 0x823D1568
+Crt_Log                              = 0x823D0BB8
+Crt_LongJmp                          = 0x828B9ED0
+Crt_Memcpy                           = 0x823C9850
+Crt_MemcpyFwd                        = 0x823C9CA8
+Crt_MemcpyS                          = 0x823C91B8
+Crt_Memmove                          = 0x823CFFC0
+Crt_Memset                           = 0x823C9EF0
+Crt_SetJmp                           = 0x828B9FF0
+Crt_Sin                              = 0x823CC260
+Crt_Strchr                           = 0x823CCD80
+Crt_StrcpyS                          = 0x823C9430
+Crt_Stricmp                          = 0x823C9530
+Crt_StrncpyS                         = 0x823C9D78
+Crt_Strrchr                          = 0x823CDEA0
+Crt_Strstr                           = 0x823CCC80
+Crt_Tolower                          = 0x823CEB20
+Crt_Wcscmp                           = 0x823C9F90
+Crt_Wcslen                           = 0x823CD200
+
+D3D_InterruptHandler                 = 0x822C8730
+D3D_MakeSpace                        = 0x822C97C0
+D3D_WaitForGpu                       = 0x822CDC28
+D3DDevice_BeginIndexedVertices       = 0x822C7590
+D3DDevice_BeginTiling                = 0x822D8038
+D3DDevice_BeginVertices              = 0x822C7070
+D3DDevice_ClearF                     = 0x822DD530
+D3DDevice_DrawIndexedVertices        = 0x822C7F60
+D3DDevice_DrawIndexedVerticesUP      = 0x822C7AC0
+D3DDevice_DrawVertices               = 0x822C7B78
+D3DDevice_DrawVerticesUP             = 0x822C7530
+D3DDevice_EndTiling                  = 0x822D85C0
+D3DDevice_QueryBufferSpace           = 0x822CA308
+D3DDevice_Resolve                    = 0x822DB5A0
+D3DDevice_SetPredication             = 0x822D7EC8
+D3DDevice_SetViewport                = 0x822BD3E0
+D3DDevice_Swap                       = 0x822D1DA0
+D3DQuery_GetData                     = 0x822CB2E8
+D3DQuery_Issue                       = 0x822CB060
+D3DTexture_LockRect                  = 0x822C69B0
+D3DXLoadSurfaceFromSurface           = 0x82848C88
+
+XAudioCreateSourceVoice              = 0x82705A28
+XAudioCreateSubmixVoice              = 0x82705A88
+XAudioFrameBuffer_GetInfo            = 0x8270B6C0
+XAudioGetMasteringVoice              = 0x827057D0
+XAudioInitialize                     = 0x82705678
+XAudioLock                           = 0x8270B4B0
+XAudioRegisterEffects                = 0x82705850
+XAudioRegisterRenderCallback         = 0x827058A8
+XAudioShutDown                       = 0x82705750
+XAudioSourceVoice_Discontinuity      = 0x827053C0
+XAudioSourceVoice_FlushPackets       = 0x82705268
+XAudioSourceVoice_GetPacketPosition  = 0x82705428
+XAudioSourceVoice_SetPacketLoopCount = 0x827054D8
+XAudioSourceVoice_SetPacketPosition  = 0x82705480
+XAudioSourceVoice_SetPitch           = 0x827055A8
+XAudioSourceVoice_Start              = 0x82705320
+XAudioSourceVoice_SubmitPacket       = 0x82705208
+XAudioStartDeferredVoices            = 0x827059A8
+XAudioUnregisterRenderCallback       = 0x82705928
+XAudioVoice_AddRef                   = 0x82704E90
+XAudioVoice_GetEffectParam           = 0x82705020
+XAudioVoice_GetEffectState           = 0x82704F60
+XAudioVoice_GetVoiceState            = 0x827051B0
+XAudioVoice_Release                  = 0x82704EF8
+XAudioVoice_SetEffectParam           = 0x82705090
+XAudioVoice_SetEffectState           = 0x82704FC0
+XAudioVoice_SetVoiceOutput           = 0x82705100
+XAudioVoice_SetVoiceOutputVolume     = 0x82705158
+XAudioVoice_SetVolume                = 0x82705530
+XAudioVoice_Stop                     = 0x82705368
+
+[data]
+
+[[switch]]
+at = 0x8230E69C
+targets = [0x8230E6E0, 0x8230E6E8, 0x8230E6F0, 0x8230E6F8, 0x8230E700, 0x8230E708, 0x8230E710, 0x8230E718, 0x8230E720, 0x8230E728, 0x8230E730, 0x8230E73C, 0x8230E744, 0x8230E74C, 0x8230E754]
+
+[[switch]]
+at = 0x827506C0
+targets = [0x82750198, 0x827506C4]
+
+[[switch]]
+at = 0x8281ED80
+targets = [0x8282E660, 0x8282E6B8, 0x8282E710, 0x8282E768, 0x8282E7C0, 0x8282E818, 0x8282E870, 0x8282E8C8, 0x8282E920, 0x8282E978, 0x8282E9D0, 0x8282EA28, 0x8282EA80, 0x8282EAD8, 0x8282EB30, 0x8282EB88]
+
+# Suppress launching LinkApp.xex (XLaunchNewImage("LinkApp.xex", 0x10000) at 0x82214EF4)
+[[hook]]
+at = 0x82214EF4
+call = "Hook_SuppressLinkAppLaunch"
+on_true = 0x82214EF8
+regs = []

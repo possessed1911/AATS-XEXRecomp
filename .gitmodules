@@ -1,0 +1,4 @@
+[submodule "sdk"]
+	path = sdk
+	url = https://github.com/Possessed1911/Xbox360XEXRecomp.git
+	branch = aats-xdk-5632

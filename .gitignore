@@ -1,0 +1,15 @@
+iso/
+assets/
+out/
+generated/
+*.iso
+*.xex
+*.zip
+*.exe
+*.dll
+*.pdb
+*.ilk
+.vs/
+build/
+.agents/
+ecc-install.json
