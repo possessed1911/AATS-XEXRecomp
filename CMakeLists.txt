@@ -1,7 +1,7 @@
 # America's Army: True Soldiers (Xbox 360), statically recompiled
 
 cmake_minimum_required(VERSION 3.25)
-project(AArmy LANGUAGES C CXX)
+project(AArmy LANGUAGES C CXX RC)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -39,3 +39,4 @@ endif()
 
 # target name = GAME_EXE in build.bat, xex = GAME_XEX
 add_xex_image(aa_ts default.xex game.toml ${GAME_PARTITIONS} game)
+target_sources(aa_ts PRIVATE app.rc)
