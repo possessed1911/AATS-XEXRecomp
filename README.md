@@ -27,17 +27,46 @@ This port was created using the [Xbox 360 XEX Recomp](https://github.com/TGP482/
 - **Performance Profiler** - Built-in frame/GPU/CPU breakdown overlay and logging toggleable from the `F10` menu.
 
 ### Controller & Input
-- **Mouse & Keyboard** - Raw mouse aim with configurable sensitivity, ADS sensitivity, aim response floor, Y-invert, and `F9` mouse-capture toggle.
+- **Mouse & Keyboard** - Raw 1:1 mouse aim (linear curve, high-FPS ADS support) with calibrated `0.01–3.00` Mouse & ADS sensitivity sliders (`1.00` = `0.022°/count`, defaults `2.00` / `1.00`), aim response floor, Y-invert, and `F9` mouse-capture toggle.
 - **Controllers** - Supports Xbox, PlayStation, and Switch controllers with hot plugging and rumble.
 
 ### General
 - **System Link / LAN** - LAN multiplayer with configurable local adapter IP (`lan_ip`) and direct join IP (`join_ip`), plus gamertag customization.
 - **Achievements** - Parses Xbox 360 achievement definitions directly from the game executable and displays unlock toast notifications.
+- **Developer Console** - Press `F2` to toggle the built-in developer console (see [CHEATS.md](CHEATS.md)).
 - **Audio** - XAudio2 output with Stereo, Surround, and Mono support, plus optional pause on focus loss.
 - **Title Updates** - Optional Xbox 360 title update package (`TU_...`) support when placed in `assets`, applying the delta patch and mounting its files as `update:`.
 
 ### Miscellaneous
 - **Boot Splash** - Place a `splash.png` (or `.bmp`) beside the exe to display a splash screen at launch.
+
+## Controls (Xbox 360 Configuration A)
+
+| Input | Action (Xbox 360 Mapping) |
+| :--- | :--- |
+| `W / A / S / D` | Move (Left Stick) |
+| `Mouse` | Aim / View (Right Stick) |
+| `Left Click` | Shoot (Right Trigger) |
+| `Right Click` | Focus / Scope (Left Trigger) |
+| `Middle Click` / `V` | Adjust Scope (R3) |
+| `Q` / `E` | Lean Left / Right (LB + Stick) |
+| `Alt` / `Mouse4` | Lean Modifier (LB) |
+| `C` / `X` / `Ctrl` | Change Stance — Crouch / Prone (RB) |
+| `F` / `Space` | Perform Action (Y) |
+| `R` / `Enter` | Reload Weapon / Accept (A) |
+| `Mouse Wheel` / `Z` / `Backspace` | Select Previous Weapon / Cancel (B) |
+| `H` / `Mouse5` | Toggle Leader Chat (X) |
+| `Shift` | Sprint (L3) |
+| `1` / `Up Arrow` | Select Primary / Up (D-Pad Up) |
+| `2` / `Down Arrow` | Select Secondary / Down (D-Pad Down) |
+| `3` / `Left Arrow` | Select Grenade / Left (D-Pad Left) |
+| `4` / `G` / `Right Arrow` | Select Grenade / Right (D-Pad Right) |
+| `Esc` / `P` | Menu / Pause (Start) |
+| `Tab` | Intel Map (Back) |
+| `T` | Voice Push-to-Talk |
+| `F2` | Toggle Developer Console |
+| `F9` | Toggle Mouse Capture |
+| `F10` | Toggle Settings Overlay |
 
 ## System Requirements
 

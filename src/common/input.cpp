@@ -506,18 +506,22 @@ void GamePad(int port, input::Pad& pad) {
     if (mb & kMouseLeft) pad.right_trigger = 255;
     if (mb & kMouseRight) pad.left_trigger = 255;
 
-    if (KeyDown('F') || KeyDown(VK_SPACE) || KeyDown(VK_RETURN)) pad.buttons |= input::kA;
-    if (KeyDown('C') || KeyDown('X') || KeyDown(VK_CONTROL) || KeyDown(VK_BACK)) pad.buttons |= input::kB;
-    if (KeyDown('R')) pad.buttons |= input::kX;
-    if (wheel_pulse || KeyDown('Z')) pad.buttons |= input::kY;
+    // Xbox 360 Configuration A mapping:
+    //   A = Reload / Accept, B = Previous Weapon / Cancel, X = Leader Chat, Y = Perform Action
+    //   LB = Lean, RB = Change Stance, L3 = Sprint, R3 = Adjust Scope
+    //   D-Pad Up/Down = Primary/Secondary, D-Pad Left/Right = Select Grenade
+    if (KeyDown('R') || KeyDown(VK_RETURN)) pad.buttons |= input::kA;
+    if (wheel_pulse || KeyDown('Z') || KeyDown(VK_BACK)) pad.buttons |= input::kB;
+    if (KeyDown('H') || (mb & kMouseX2)) pad.buttons |= input::kX;
+    if (KeyDown('F') || KeyDown(VK_SPACE)) pad.buttons |= input::kY;
     if (KeyDown(VK_MENU) || (mb & kMouseX1)) pad.buttons |= input::kLeftShoulder;
-    if (KeyDown('H') || (mb & kMouseX2)) pad.buttons |= input::kRightShoulder;
+    if (KeyDown('C') || KeyDown('X') || KeyDown(VK_CONTROL)) pad.buttons |= input::kRightShoulder;
     if (KeyDown(VK_SHIFT)) pad.buttons |= input::kLeftThumb;
-    if ((mb & kMouseMiddle) || KeyDown('B')) pad.buttons |= input::kRightThumb;
-    if (KeyDown('V') || KeyDown('N') || KeyDown('3') || KeyDown(VK_UP)) pad.buttons |= input::kDpadUp;
-    if (KeyDown('G') || KeyDown('4') || KeyDown(VK_DOWN)) pad.buttons |= input::kDpadDown;
-    if (KeyDown('1') || KeyDown(VK_LEFT)) pad.buttons |= input::kDpadLeft;
-    if (KeyDown('2') || KeyDown(VK_RIGHT)) pad.buttons |= input::kDpadRight;
+    if ((mb & kMouseMiddle) || KeyDown('V')) pad.buttons |= input::kRightThumb;
+    if (KeyDown('1') || KeyDown(VK_UP)) pad.buttons |= input::kDpadUp;
+    if (KeyDown('2') || KeyDown(VK_DOWN)) pad.buttons |= input::kDpadDown;
+    if (KeyDown('3') || KeyDown(VK_LEFT)) pad.buttons |= input::kDpadLeft;
+    if (KeyDown('4') || KeyDown('G') || KeyDown(VK_RIGHT)) pad.buttons |= input::kDpadRight;
     if (KeyDown(VK_ESCAPE) || KeyDown('P')) pad.buttons |= input::kStart;
     if (KeyDown(VK_TAB)) pad.buttons |= input::kBack;
 }
