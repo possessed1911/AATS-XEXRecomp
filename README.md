@@ -9,20 +9,22 @@ This port was created using the [Xbox 360 XEX Recomp](https://github.com/TGP482/
 
 ## Installation
 
+- Download the latest release (`aa_ts.zip`) from the [Releases](https://github.com/possessed1911/AATS-XEXRecomp/releases) page and extract it.
 - Put your game files in the `assets` folder. This can be an ISO, or the extracted data files. An optional title update package (`TU_...`) can also be placed in `assets`.
 - Run `aa_ts.exe`. The first start compiles the game's code for your PC, this only happens once.
-- Recomp settings can be adjusted in `settings.toml` beside the exe.
+- Recomp settings can be adjusted in `settings.toml` beside the exe or in-game via `F10`.
 
 ## Features
 
 ### Display
 - **Display Modes** - Fullscreen, Borderless, and Windowed modes (`F10` opens the in-game settings overlay).
+- **Live Renderer Switching** - Switch between `Auto`, `Direct3D 12`, and `Direct3D 11` live from the `F10` overlay menu (with automatic fallback if a renderer fails or loses the GPU).
 - **Render Resolution Scaling** - Arbitrary render resolution scaling (720p, 1080p, 1440p, 2160p, or custom percentage).
 - **Frame Rate & Sync** - Toggleable VSync and configurable FPS cap (Unlimited, Display Refresh, 30–240 FPS).
-- **HDR10 Output** - Native HDR10 (`R10G10B10A2` PQ BT.2020) swapchain and tone-mapping integration when Windows HDR is active, with adjustable peak brightness and paper white nits.
+- **HDR10 Output** - Native HDR10 (`R10G10B10A2` PQ BT.2020) swapchain and tone-mapping integration on both Direct3D 12 and Direct3D 11 when Windows HDR is active, with adjustable peak brightness and paper white nits.
 
 ### Graphics
-- **Direct3D 12 Backend** - Multi-threaded D3D12 command recording, async shader compilation, MSAA, and forced anisotropic texture filtering.
+- **Direct3D 12 & Direct3D 11 Backends** - Multi-threaded D3D12 command recording and native D3D11 backend, both with async shader compilation, stacked 2D texture arrays, MSAA, and forced anisotropic texture filtering.
 - **Custom Textures & Dumping** - Supports texture replacements (`textures\replacement\`) and texture dumping (`textures\dumps\`).
 - **Performance Profiler** - Built-in frame/GPU/CPU breakdown overlay and logging toggleable from the `F10` menu.
 
@@ -73,7 +75,7 @@ This port was created using the [Xbox 360 XEX Recomp](https://github.com/TGP482/
 ### Minimum
 - **OS**
   - Windows 10 64-bit
-- **GPU** with support for Direct3D 12
+- **GPU** with support for Direct3D 12 or Direct3D 11 (Feature Level 11.0)
 
 ## Building
 
