@@ -86,6 +86,7 @@ public:
         }
     }
 
+    bool RequiresD3D12() const override { return false; }
     bool SupportsDrawBatch() const override { return true; }
     bool RemapsSamples() const override { return false; }
 

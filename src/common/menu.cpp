@@ -378,6 +378,32 @@ void DrawUi(double fps) {
                 changed = true;
                 display_changed = true;
             }
+            if (ImGui::BeginCombo("Renderer", app::RendererName(s.renderer))) {
+                const app::Renderer def = app::DefaultRenderer();
+                char auto_label[48];
+                std::snprintf(auto_label, sizeof(auto_label), "Auto (%s)", app::RendererName(def));
+                if (ImGui::Selectable(auto_label, false)) {
+                    s.renderer = def;
+                    changed = true;
+                }
+                ImGui::Separator();
+                constexpr app::Renderer kRendererOptions[] = {app::Renderer::D3D12, app::Renderer::D3D11};
+                for (app::Renderer r : kRendererOptions) {
+                    const bool supported = gpu::Supported(r);
+                    const bool selected = s.renderer == r;
+                    ImGui::BeginDisabled(!supported);
+                    const char* label = supported ? app::RendererName(r)
+                                                  : (r == app::Renderer::D3D12 ? "Direct3D 12 (Unsupported)"
+                                                                               : "Direct3D 11 (Unsupported)");
+                    if (ImGui::Selectable(label, selected)) {
+                        s.renderer = r;
+                        changed = true;
+                    }
+                    if (selected) ImGui::SetItemDefaultFocus();
+                    ImGui::EndDisabled();
+                }
+                ImGui::EndCombo();
+            }
             struct RenderResOption {
                 uint32_t height;
                 const char* label;
