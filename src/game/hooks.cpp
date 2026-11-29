@@ -13,6 +13,7 @@
 #include <cstring>
 #include <string>
 
+#include "app/app.h"
 #include "common/input.h"
 #include "common/menu.h"
 #include "core/log.h"
@@ -339,13 +340,29 @@ PPC_FUNC(sub_8253EFC0) {
 // Stage 2 axial deadzone (0x8215CB98): when called from the camera turn calculators
 // (0x8215D2C4, 0x8215E5D8) in mouse mode, bypass the secondary (|i| - 23) / 57 clamp.
 PPC_FUNC(sub_8215CB98) {
-    if (aarmy::IsMouseCurveActive() && (uint32_t(ctx.lr) == 0x8215D2C4u || uint32_t(ctx.lr) == 0x8215E5D8u)) {
-        int32_t v = int32_t(ctx.r[4]);
+    const uint32_t lr = uint32_t(ctx.lr);
+    const bool is_yaw = lr == 0x8215D2C4u;
+    const bool is_pitch = lr == 0x8215E5D8u;
+    if (is_yaw) {
+        const float zoom = float(ctx.f[12]);
+        const float hip_threshold = ppc_ldf32(base + 0x82001DE8u);
+        app::SetAdsActive(zoom > hip_threshold);
+    }
+    const int32_t v = int32_t(ctx.r[4]);
+    if (aarmy::IsMouseCurveActive() && (is_yaw || is_pitch)) {
         float mag = float(v < 0 ? -v : v) / 100.0f;
-        ctx.f[1] = double(std::clamp(mag, 0.0f, 1.0f));
+        float clamped = std::clamp(mag, 0.0f, 1.0f);
+        ctx.f[1] = double(clamped);
+        float signed_vel = v < 0 ? -clamped : (v > 0 ? clamped : 0.0f);
+        app::AccumCameraVelocity(is_yaw ? signed_vel : 0.0f, is_pitch ? signed_vel : 0.0f);
         return;
     }
     __imp__sub_8215CB98(ctx, base);
+    if (is_yaw || is_pitch) {
+        float mag = float(ctx.f[1]);
+        float signed_vel = v < 0 ? -mag : (v > 0 ? mag : 0.0f);
+        app::AccumCameraVelocity(is_yaw ? signed_vel : 0.0f, is_pitch ? signed_vel : 0.0f);
+    }
 }
 
 // Per-pad input update (0x8253FD78): track the active pad index on this thread and run queued console commands.

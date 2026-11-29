@@ -378,6 +378,45 @@ void DrawUi(double fps) {
                 changed = true;
                 display_changed = true;
             }
+            struct OutputResOption {
+                uint32_t w;
+                uint32_t h;
+                const char* label;
+            };
+            static constexpr OutputResOption kOutputResOptions[] = {
+                {0, 0, "Desktop (Auto)"},
+                {1280, 720, "1280x720 (720p)"},
+                {1920, 1080, "1920x1080 (1080p)"},
+                {2560, 1440, "2560x1440 (1440p)"},
+                {3840, 2160, "3840x2160 (2160p)"},
+            };
+            char out_preview[48];
+            const char* out_label = nullptr;
+            for (const OutputResOption& opt : kOutputResOptions) {
+                if (s.width == opt.w && s.height == opt.h) {
+                    out_label = opt.label;
+                    break;
+                }
+            }
+            if (!out_label) {
+                std::snprintf(out_preview, sizeof(out_preview), "Custom (%ux%u)", s.width, s.height);
+                out_label = out_preview;
+            }
+            ImGui::BeginDisabled(s.display_mode == app::DisplayMode::Borderless);
+            if (ImGui::BeginCombo("Output Resolution", out_label)) {
+                for (const OutputResOption& opt : kOutputResOptions) {
+                    const bool selected = s.width == opt.w && s.height == opt.h;
+                    if (ImGui::Selectable(opt.label, selected)) {
+                        s.width = opt.w;
+                        s.height = opt.h;
+                        changed = true;
+                        display_changed = true;
+                    }
+                    if (selected) ImGui::SetItemDefaultFocus();
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::EndDisabled();
             if (ImGui::BeginCombo("Renderer", app::RendererName(s.renderer))) {
                 const app::Renderer def = app::DefaultRenderer();
                 char auto_label[48];
@@ -387,14 +426,15 @@ void DrawUi(double fps) {
                     changed = true;
                 }
                 ImGui::Separator();
-                constexpr app::Renderer kRendererOptions[] = {app::Renderer::D3D12, app::Renderer::D3D11};
+                constexpr app::Renderer kRendererOptions[] = {app::Renderer::D3D12, app::Renderer::D3D11,
+                                                              app::Renderer::Vulkan};
                 for (app::Renderer r : kRendererOptions) {
                     const bool supported = gpu::Supported(r);
                     const bool selected = s.renderer == r;
                     ImGui::BeginDisabled(!supported);
-                    const char* label = supported ? app::RendererName(r)
-                                                  : (r == app::Renderer::D3D12 ? "Direct3D 12 (Unsupported)"
-                                                                               : "Direct3D 11 (Unsupported)");
+                    char label[48];
+                    std::snprintf(label, sizeof(label), "%s%s", app::RendererName(r),
+                                  supported ? "" : " (Unsupported)");
                     if (ImGui::Selectable(label, selected)) {
                         s.renderer = r;
                         changed = true;
@@ -443,6 +483,93 @@ void DrawUi(double fps) {
                 }
                 ImGui::EndCombo();
             }
+            changed |= ImGui::Checkbox("AMD FSR 1.02", &s.fsr);
+            ImGui::BeginDisabled(!s.fsr);
+            int sharp = static_cast<int>(std::min(s.fsr_sharpness, 120u));
+            if (ImGui::SliderInt("FSR Sharpness", &sharp, 0, 120, "%d%%")) {
+                s.fsr_sharpness = static_cast<uint32_t>(sharp);
+                changed = true;
+            }
+            ImGui::EndDisabled();
+            changed |= ImGui::Checkbox("Motion Blur", &s.motion_blur);
+            ImGui::BeginDisabled(!s.motion_blur);
+            int mb_str = static_cast<int>(std::min(s.motion_blur_strength, 100u));
+            if (ImGui::SliderInt("Motion Blur Strength", &mb_str, 0, 100, "%d%%")) {
+                s.motion_blur_strength = static_cast<uint32_t>(mb_str);
+                changed = true;
+            }
+            ImGui::EndDisabled();
+            changed |= ImGui::Checkbox("ADS Depth of Field", &s.dof);
+            ImGui::BeginDisabled(!s.dof);
+            int dof_str = static_cast<int>(std::min(s.dof_strength, 100u));
+            if (ImGui::SliderInt("DoF Strength", &dof_str, 0, 100, "%d%%")) {
+                s.dof_strength = static_cast<uint32_t>(dof_str);
+                changed = true;
+            }
+            ImGui::EndDisabled();
+            struct IntOption {
+                uint32_t value;
+                const char* label;
+            };
+            static constexpr IntOption kMsaaOptions[] = {
+                {0, "Off"},
+                {2, "2x"},
+                {4, "4x"},
+                {8, "8x"},
+            };
+            char msaa_preview[24];
+            const char* msaa_label = nullptr;
+            for (const IntOption& opt : kMsaaOptions) {
+                if (s.msaa == opt.value) {
+                    msaa_label = opt.label;
+                    break;
+                }
+            }
+            if (!msaa_label) {
+                std::snprintf(msaa_preview, sizeof(msaa_preview), "%ux", s.msaa);
+                msaa_label = msaa_preview;
+            }
+            if (ImGui::BeginCombo("MSAA", msaa_label)) {
+                for (const IntOption& opt : kMsaaOptions) {
+                    const bool selected = s.msaa == opt.value;
+                    if (ImGui::Selectable(opt.label, selected)) {
+                        s.msaa = opt.value;
+                        changed = true;
+                    }
+                    if (selected) ImGui::SetItemDefaultFocus();
+                }
+                ImGui::EndCombo();
+            }
+            static constexpr IntOption kAnisoOptions[] = {
+                {0, "Off"},
+                {2, "2x"},
+                {4, "4x"},
+                {8, "8x"},
+                {16, "16x"},
+            };
+            char aniso_preview[24];
+            const char* aniso_label = nullptr;
+            for (const IntOption& opt : kAnisoOptions) {
+                if (s.aniso == opt.value) {
+                    aniso_label = opt.label;
+                    break;
+                }
+            }
+            if (!aniso_label) {
+                std::snprintf(aniso_preview, sizeof(aniso_preview), "%ux", s.aniso);
+                aniso_label = aniso_preview;
+            }
+            if (ImGui::BeginCombo("Anisotropic Filtering", aniso_label)) {
+                for (const IntOption& opt : kAnisoOptions) {
+                    const bool selected = s.aniso == opt.value;
+                    if (ImGui::Selectable(opt.label, selected)) {
+                        s.aniso = opt.value;
+                        changed = true;
+                    }
+                    if (selected) ImGui::SetItemDefaultFocus();
+                }
+                ImGui::EndCombo();
+            }
             if (ImGui::Checkbox("VSync", &s.vsync)) changed = true;
             struct FpsCapOption {
                 uint32_t value;
@@ -483,6 +610,7 @@ void DrawUi(double fps) {
                 ImGui::EndCombo();
             }
             if (ImGui::Checkbox("Pause on Focus Loss", &s.pause_on_focus_loss)) changed = true;
+            if (ImGui::Checkbox("Async Shaders", &s.async_shaders)) changed = true;
 
             ImGui::Separator();
             const app::HdrInfo hdr = app::GetHdrInfo();

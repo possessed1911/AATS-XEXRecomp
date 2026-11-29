@@ -92,32 +92,36 @@ public:
 
     void BeginDraw(const gpu::State& s) override {
         t_draw_kind = DrawKind::None;
-        if (!hdr_active_ || !s.ps || !s.fetch) return;
+        const app::Settings& cfg = app::Get();
+        const bool need_pre_hud = cfg.motion_blur || (cfg.dof && app::IsAdsActive());
+        if ((!hdr_active_ && !need_pre_hud) || !s.ps || !s.fetch) return;
         uint32_t target_fmt = (s.Reg(gpu::kRbColorInfo) >> 16) & 0xF;
         uint32_t target_w = std::max(s.Reg(gpu::kRbSurfaceInfo) & 0x3FFF, s.tiled_width);
         if (target_fmt != 0 || target_w < guest_w_) return;
         const gpu::ShaderInfo* ps_info = gpu::GetShaderInfo(s.ps);
         if (!ps_info) return;
 
-        bool has_0 = false, has_1 = false, has_10 = false, has_11 = false, has_5 = false;
-        for (const gpu::TextureBinding& b : ps_info->textures) {
-            if (b.fetch == 0) has_0 = true;
-            else if (b.fetch == 1) has_1 = true;
-            else if (b.fetch == 5) has_5 = true;
-            else if (b.fetch == 10) has_10 = true;
-            else if (b.fetch == 11) has_11 = true;
-        }
-        if (has_0 && has_1 && has_10 && has_11 && !has_5) {
-            uint32_t f0[6], f10[6];
-            ReadFetch(s, 0, f0);
-            ReadFetch(s, 10, f10);
-            xenos::TextureFetch t0 = xenos::DecodeTextureFetch(f0);
-            xenos::TextureFetch t10 = xenos::DecodeTextureFetch(f10);
-            if (t0.format == xenos::TexFormat::k_16_16_16_16_EXPAND && t0.width >= guest_w_ &&
-                t0.height >= guest_h_ && t10.format == xenos::TexFormat::k_32_FLOAT && t10.width == 1 &&
-                t10.height == 1) {
-                t_draw_kind = DrawKind::FinalBlit;
-                return;
+        if (hdr_active_) {
+            bool has_0 = false, has_1 = false, has_10 = false, has_11 = false, has_5 = false;
+            for (const gpu::TextureBinding& b : ps_info->textures) {
+                if (b.fetch == 0) has_0 = true;
+                else if (b.fetch == 1) has_1 = true;
+                else if (b.fetch == 5) has_5 = true;
+                else if (b.fetch == 10) has_10 = true;
+                else if (b.fetch == 11) has_11 = true;
+            }
+            if (has_0 && has_1 && has_10 && has_11 && !has_5) {
+                uint32_t f0[6], f10[6];
+                ReadFetch(s, 0, f0);
+                ReadFetch(s, 10, f10);
+                xenos::TextureFetch t0 = xenos::DecodeTextureFetch(f0);
+                xenos::TextureFetch t10 = xenos::DecodeTextureFetch(f10);
+                if (t0.format == xenos::TexFormat::k_16_16_16_16_EXPAND && t0.width >= guest_w_ &&
+                    t0.height >= guest_h_ && t10.format == xenos::TexFormat::k_32_FLOAT && t10.width == 1 &&
+                    t10.height == 1) {
+                    t_draw_kind = DrawKind::FinalBlit;
+                    return;
+                }
             }
         }
 
@@ -135,8 +139,12 @@ public:
 
     void EndDraw() override { t_draw_kind = DrawKind::None; }
 
-    bool NeedsSampled() const override { return t_draw_kind != DrawKind::None; }
-    bool NeedsConstants() const override { return t_draw_kind != DrawKind::None; }
+    bool NeedsSampled() const override { return hdr_active_ && t_draw_kind != DrawKind::None; }
+    bool NeedsConstants() const override { return hdr_active_ && t_draw_kind != DrawKind::None; }
+    bool PreHudPostProcess() const override {
+        const app::Settings& cfg = app::Get();
+        return t_draw_kind == DrawKind::BlitSaturate && (cfg.motion_blur || (cfg.dof && app::IsAdsActive()));
+    }
 
     void Sampled(const xenos::TextureFetch& t, bool resolve, uint8_t, uint8_t& flags) override {
         if (t_draw_kind == DrawKind::FinalBlit) {

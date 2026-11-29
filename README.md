@@ -19,15 +19,17 @@ This port was created using the [Xbox 360 XEX Recomp](https://github.com/TGP482/
 
 ### Display
 - **Display Modes** - Fullscreen, Borderless, and Windowed modes (`F10` opens the in-game settings overlay).
-- **Live Renderer Switching** - Switch between `Auto`, `Direct3D 12`, and `Direct3D 11` live from the `F10` overlay menu (with automatic fallback if a renderer fails or loses the GPU).
-- **Render Resolution Scaling** - Arbitrary render resolution scaling (720p, 1080p, 1440p, 2160p, or custom percentage).
+- **Live Renderer Switching** - Switch between `Auto`, `Direct3D 12`, `Direct3D 11`, and `Vulkan` live from the `F10` overlay menu (with automatic fallback if a renderer fails or loses the GPU).
+- **Output & Render Resolution** - Configurable output resolution (`Desktop`, `720p`, `1080p`, `1440p`, `2160p`) and independent render resolution scaling (`720p`, `1080p`, `1440p`, `2160p`, or custom percentage).
+- **AMD FSR 1.02** - Built-in AMD FidelityFX Super Resolution 1.02 (EASU spatial upscaling + RCAS sharpening up to `120%`) across Direct3D 12, Direct3D 11, and Vulkan in both SDR and HDR10.
+- **Pre-HUD Post-Processing** - Configurable camera-rotation Motion Blur (`0–100%`, default `10%`) and ADS Depth of Field (`0–100%`, default `15%`) applied before the 2D HUD so crosshairs and menus remain sharp.
 - **Frame Rate & Sync** - Toggleable VSync and configurable FPS cap (Unlimited, Display Refresh, 30–240 FPS).
-- **HDR10 Output** - Native HDR10 (`R10G10B10A2` PQ BT.2020) swapchain and tone-mapping integration on both Direct3D 12 and Direct3D 11 when Windows HDR is active, with adjustable peak brightness and paper white nits.
+- **HDR10 Output** - Native HDR10 (`R10G10B10A2` PQ BT.2020) swapchain and tone-mapping integration on Direct3D 12, Direct3D 11, and Vulkan when Windows HDR is active, with adjustable peak brightness and paper white nits.
 
 ### Graphics
-- **Direct3D 12 & Direct3D 11 Backends** - Multi-threaded D3D12 command recording and native D3D11 backend, both with async shader compilation, stacked 2D texture arrays, MSAA, and forced anisotropic texture filtering.
+- **Direct3D 12, Direct3D 11 & Vulkan Backends** - Multi-threaded D3D12 and Vulkan command recording plus native D3D11 backend, all with live-toggleable Async Shaders, stacked 2D texture arrays, MSAA (`Off` / `2x` / `4x` / `8x`), and forced anisotropic texture filtering (`Off` / `2x` / `4x` / `8x` / `16x`).
 - **Custom Textures & Dumping** - Supports texture replacements (`textures\replacement\`) and texture dumping (`textures\dumps\`).
-- **Performance Profiler** - Built-in frame/GPU/CPU breakdown overlay and logging toggleable from the `F10` menu.
+- **Performance Profiler** - Built-in frame/GPU/CPU breakdown overlay and logging across all three renderers, toggleable from the `F10` menu.
 
 ### Controller & Input
 - **Mouse & Keyboard** - Raw 1:1 mouse aim (linear curve, high-FPS ADS support) with calibrated `0.01–3.00` Mouse & ADS sensitivity sliders (`1.00` = `0.022°/count`, defaults `2.00` / `1.00`), aim response floor, Y-invert, and `F9` mouse-capture toggle.
@@ -76,7 +78,7 @@ This port was created using the [Xbox 360 XEX Recomp](https://github.com/TGP482/
 ### Minimum
 - **OS**
   - Windows 10 64-bit
-- **GPU** with support for Direct3D 12 or Direct3D 11 (Feature Level 11.0)
+- **GPU** with support for Direct3D 12, Direct3D 11 (Feature Level 11.0), or Vulkan 1.3
 
 ## Building
 
