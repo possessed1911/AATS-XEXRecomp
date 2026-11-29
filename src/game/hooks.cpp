@@ -14,6 +14,7 @@
 #include <string>
 
 #include "common/input.h"
+#include "common/menu.h"
 #include "core/log.h"
 #include "cpu/ppc_ops.h"
 #include "xdk/hle.h"
@@ -281,6 +282,28 @@ PPC_EXTERN_FUNC(__imp__sub_8253E2B0);
 PPC_EXTERN_FUNC(__imp__sub_8253EFC0);
 PPC_EXTERN_FUNC(__imp__sub_8215CB98);
 PPC_EXTERN_FUNC(__imp__sub_8253FD78);
+PPC_EXTERN_FUNC(__imp__sub_821AD118);
+PPC_EXTERN_FUNC(__imp__sub_821AF230);
+
+// Red Storm console printf (0x821AD118): enable the 128-line ring buffer and mirror new lines to F2 console.
+PPC_FUNC(sub_821AD118) {
+    const uint32_t console_va = uint32_t(ctx.r[3]);
+    uint32_t before_tail = 0;
+    if (console_va) {
+        base[console_va + 0x901Cu] = 1u;
+        before_tail = ppc_ld32(base + console_va + 0x11024u);
+    }
+    __imp__sub_821AD118(ctx, base);
+    if (console_va) {
+        const uint32_t after_tail = ppc_ld32(base + console_va + 0x11024u);
+        uint32_t idx = before_tail;
+        for (uint32_t n = 0; n < 128u && idx != after_tail; ++n) {
+            const char* line = reinterpret_cast<const char*>(base + console_va + 0x901Du + idx * 256u);
+            aarmy::AppendConsoleLine(line);
+            idx = (idx + 1u) & 127u;
+        }
+    }
+}
 
 // Stage 1 stick axis normalization (0x8253E2B0): bypass the 24% (7864) deadzone for
 // Player 1 while mouse aiming is active so physical controllers keep their deadzone.
@@ -313,10 +336,10 @@ PPC_FUNC(sub_8253EFC0) {
     __imp__sub_8253EFC0(ctx, base);
 }
 
-// Stage 2 axial deadzone (0x8215CB98): when called from the camera turn calculator
-// (0x8215D2C4) in mouse mode, bypass the secondary (|i| - 23) / 57 clamp.
+// Stage 2 axial deadzone (0x8215CB98): when called from the camera turn calculators
+// (0x8215D2C4, 0x8215E5D8) in mouse mode, bypass the secondary (|i| - 23) / 57 clamp.
 PPC_FUNC(sub_8215CB98) {
-    if (aarmy::IsMouseCurveActive() && uint32_t(ctx.lr) == 0x8215D2C4u) {
+    if (aarmy::IsMouseCurveActive() && (uint32_t(ctx.lr) == 0x8215D2C4u || uint32_t(ctx.lr) == 0x8215E5D8u)) {
         int32_t v = int32_t(ctx.r[4]);
         float mag = float(v < 0 ? -v : v) / 100.0f;
         ctx.f[1] = double(std::clamp(mag, 0.0f, 1.0f));
@@ -325,7 +348,7 @@ PPC_FUNC(sub_8215CB98) {
     __imp__sub_8215CB98(ctx, base);
 }
 
-// Per-pad input update (0x8253FD78): track the active pad index on this thread.
+// Per-pad input update (0x8253FD78): track the active pad index on this thread and run queued console commands.
 PPC_FUNC(sub_8253FD78) {
     uint32_t pad_index = uint32_t(ctx.r[5]);
     struct PadScope {
@@ -334,4 +357,30 @@ PPC_FUNC(sub_8253FD78) {
         ~PadScope() { tl_pad_index = prev; }
     } scope(pad_index);
     __imp__sub_8253FD78(ctx, base);
+    if (pad_index == 0) {
+        auto cmds = aarmy::TakePendingConsoleCommands();
+        if (!cmds.empty()) {
+            const uint32_t console_va = ppc_ld32(base + 0x82A5C230u);
+            if (console_va) {
+                base[console_va + 0x901Cu] = 1u;
+                const uint32_t sp = uint32_t(ctx.r[1]);
+                const uint32_t fmt_va = sp - 0x400u;
+                const uint32_t arg_va = sp - 0x380u;
+                for (const std::string& cmd : cmds) {
+                    PPCContext saved = ctx;
+                    std::memcpy(base + fmt_va, "%s", 3);
+                    const size_t len = std::min<size_t>(cmd.size(), 511);
+                    std::memcpy(base + arg_va, cmd.data(), len);
+                    base[arg_va + len] = '\0';
+                    ctx.r[1] = sp - 0x480u;
+                    ctx.r[3] = console_va;
+                    ctx.r[4] = 0;
+                    ctx.r[5] = fmt_va;
+                    ctx.r[6] = arg_va;
+                    __imp__sub_821AF230(ctx, base);
+                    ctx = saved;
+                }
+            }
+        }
+    }
 }

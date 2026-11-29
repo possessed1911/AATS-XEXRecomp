@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <deque>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -21,6 +23,153 @@ namespace aarmy {
 namespace {
 
 std::atomic<bool> g_menu_open{false};
+std::atomic<bool> g_console_open{false};
+std::atomic<bool> g_show_fps{false};
+std::atomic<bool> g_show_frame_counter{false};
+std::atomic<uint64_t> g_frame_counter{0};
+
+std::mutex g_console_mutex;
+std::deque<std::string> g_console_lines;
+std::vector<std::string> g_pending_commands;
+std::vector<std::string> g_cmd_history;
+int g_history_pos = -1;
+bool g_console_scroll_bottom = false;
+bool g_console_focus_input = false;
+char g_console_input[512]{};
+
+int ConsoleInputCallback(ImGuiInputTextCallbackData* data) {
+    if (data->EventFlag == ImGuiInputTextFlags_CallbackHistory) {
+        const int prev_pos = g_history_pos;
+        if (data->EventKey == ImGuiKey_UpArrow) {
+            if (g_history_pos == -1 && !g_cmd_history.empty()) {
+                g_history_pos = static_cast<int>(g_cmd_history.size()) - 1;
+            } else if (g_history_pos > 0) {
+                --g_history_pos;
+            }
+        } else if (data->EventKey == ImGuiKey_DownArrow) {
+            if (g_history_pos != -1) {
+                if (++g_history_pos >= static_cast<int>(g_cmd_history.size())) {
+                    g_history_pos = -1;
+                }
+            }
+        }
+        if (prev_pos != g_history_pos) {
+            const char* text = (g_history_pos >= 0) ? g_cmd_history[g_history_pos].c_str() : "";
+            data->DeleteChars(0, data->BufTextLen);
+            data->InsertChars(0, text);
+        }
+    }
+    return 0;
+}
+
+void DrawConsole() {
+    if (!g_console_open.load(std::memory_order_relaxed)) return;
+
+    ImGui::SetNextWindowSize(ImVec2(720.0f, 380.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowPos(ImVec2(24.0f, 24.0f), ImGuiCond_FirstUseEver);
+    bool open = true;
+    if (ImGui::Begin("Developer Console (F2)", &open)) {
+        if (ImGui::Button("Clear")) {
+            std::lock_guard lock(g_console_mutex);
+            g_console_lines.clear();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Listcmds")) {
+            AppendConsoleLine("> listcmds");
+            std::lock_guard lock(g_console_mutex);
+            g_pending_commands.emplace_back("listcmds");
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Listvars")) {
+            AppendConsoleLine("> listvars");
+            std::lock_guard lock(g_console_mutex);
+            g_pending_commands.emplace_back("listvars");
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("(Up/Down history, F2 close)");
+        ImGui::Separator();
+
+        const float footer_h = ImGui::GetStyle().ItemSpacing.y + ImGui::GetFrameHeightWithSpacing();
+        if (ImGui::BeginChild("ConsoleScroll", ImVec2(0.0f, -footer_h), ImGuiChildFlags_Borders,
+                              ImGuiWindowFlags_HorizontalScrollbar)) {
+            std::lock_guard lock(g_console_mutex);
+            for (const std::string& line : g_console_lines) {
+                if (!line.empty() && line[0] == '>') {
+                    ImGui::TextColored(ImVec4(0.45f, 0.90f, 0.45f, 1.0f), "%s", line.c_str());
+                } else {
+                    ImGui::TextUnformatted(line.c_str());
+                }
+            }
+            if (g_console_scroll_bottom || ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
+                ImGui::SetScrollHereY(1.0f);
+                g_console_scroll_bottom = false;
+            }
+        }
+        ImGui::EndChild();
+
+        ImGui::Separator();
+        if (g_console_focus_input) {
+            ImGui::SetKeyboardFocusHere();
+            g_console_focus_input = false;
+        }
+        ImGui::PushItemWidth(-1.0f);
+        constexpr ImGuiInputTextFlags kInputFlags =
+            ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackHistory;
+        if (ImGui::InputText("##ConsoleInput", g_console_input, sizeof(g_console_input), kInputFlags,
+                             ConsoleInputCallback)) {
+            std::string cmd(g_console_input);
+            const size_t first = cmd.find_first_not_of(" \t\r\n");
+            if (first != std::string::npos) {
+                const size_t last = cmd.find_last_not_of(" \t\r\n");
+                cmd = cmd.substr(first, last - first + 1);
+                AppendConsoleLine(("> " + cmd).c_str());
+                auto handle_host_counter = [&](const char* name, std::atomic<bool>& flag) -> bool {
+                    const size_t nlen = std::strlen(name);
+                    if (cmd.size() < nlen) return false;
+                    for (size_t i = 0; i < nlen; ++i) {
+                        char a = cmd[i];
+                        char b = name[i];
+                        if (a >= 'A' && a <= 'Z') a |= 0x20;
+                        if (b >= 'A' && b <= 'Z') b |= 0x20;
+                        if (a != b) return false;
+                    }
+                    if (cmd.size() == nlen) {
+                        const bool next = !flag.load(std::memory_order_relaxed);
+                        flag.store(next, std::memory_order_relaxed);
+                        AppendConsoleLine(next ? "  = 1" : "  = 0");
+                        return true;
+                    }
+                    if (cmd[nlen] != ' ' && cmd[nlen] != '\t' && cmd[nlen] != '=') return false;
+                    const size_t vpos = cmd.find_first_not_of(" \t=", nlen);
+                    if (vpos == std::string::npos) return true;
+                    const char c = cmd[vpos];
+                    const bool val = (c != '0' && c != 'f' && c != 'F');
+                    flag.store(val, std::memory_order_relaxed);
+                    AppendConsoleLine(val ? "  = 1" : "  = 0");
+                    return true;
+                };
+                if (!handle_host_counter("showframerate", g_show_fps) &&
+                    !handle_host_counter("showframecounter", g_show_frame_counter)) {
+                    std::lock_guard lock(g_console_mutex);
+                    g_pending_commands.push_back(cmd);
+                }
+                if (g_cmd_history.empty() || g_cmd_history.back() != cmd) {
+                    g_cmd_history.push_back(std::move(cmd));
+                }
+                g_history_pos = -1;
+            }
+            g_console_input[0] = '\0';
+            g_console_focus_input = true;
+        }
+        ImGui::PopItemWidth();
+    }
+    ImGui::End();
+
+    if (!open && IsConsoleOpen()) {
+        ToggleConsole();
+        if (!IsMenuOpen() && SnapshotInputSettings().mouse_capture) SetMouseCapture(true);
+    }
+}
 
 struct AchievementToast {
     std::string name;
@@ -126,9 +275,58 @@ bool IsMenuOpen() { return g_menu_open.load(std::memory_order_relaxed); }
 
 void ToggleMenu() { g_menu_open.store(!g_menu_open.load(std::memory_order_relaxed), std::memory_order_relaxed); }
 
+bool IsConsoleOpen() { return g_console_open.load(std::memory_order_relaxed); }
+
+void ToggleConsole() {
+    const bool next = !g_console_open.load(std::memory_order_relaxed);
+    g_console_open.store(next, std::memory_order_relaxed);
+    if (next) g_console_focus_input = true;
+}
+
+void AppendConsoleLine(const char* line) {
+    if (!line || !*line) return;
+    std::lock_guard lock(g_console_mutex);
+    g_console_lines.emplace_back(line);
+    while (g_console_lines.size() > 500) g_console_lines.pop_front();
+    g_console_scroll_bottom = true;
+}
+
+std::vector<std::string> TakePendingConsoleCommands() {
+    std::lock_guard lock(g_console_mutex);
+    std::vector<std::string> out;
+    out.swap(g_pending_commands);
+    return out;
+}
+
+void SetDebugCounters(bool show_fps, bool show_frame_counter) {
+    g_show_fps.store(show_fps, std::memory_order_relaxed);
+    g_show_frame_counter.store(show_frame_counter, std::memory_order_relaxed);
+}
+
+void DrawDebugCounters(double fps) {
+    const uint64_t frame = g_frame_counter.fetch_add(1, std::memory_order_relaxed) + 1;
+    const bool show_fps = g_show_fps.load(std::memory_order_relaxed);
+    const bool show_fc = g_show_frame_counter.load(std::memory_order_relaxed);
+    if ((!show_fps && !show_fc) || gpu::g_perf_overlay.load(std::memory_order_relaxed)) return;
+
+    const ImGuiIO& io = ImGui::GetIO();
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 16.0f, 12.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+    ImGui::SetNextWindowBgAlpha(0.68f);
+    constexpr ImGuiWindowFlags kHudFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
+                                           ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
+                                           ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoInputs;
+    if (ImGui::Begin("##DebugCounters", nullptr, kHudFlags)) {
+        if (show_fps) ImGui::Text("FPS: %.1f (%.2f ms)", fps, fps > 0.0 ? 1000.0 / fps : 0.0);
+        if (show_fc) ImGui::Text("Frame: %llu", static_cast<unsigned long long>(frame));
+    }
+    ImGui::End();
+}
+
 void DrawUi(double fps) {
     DrawAchievementToasts();
     DrawPerfOverlay();
+    DrawDebugCounters(fps);
+    DrawConsole();
     const bool menu_open = IsMenuOpen();
     if (!menu_open) {
         g_was_menu_open = false;
@@ -153,14 +351,14 @@ void DrawUi(double fps) {
         bool display_changed = false;
 
         if (ImGui::CollapsingHeader("Mouse & Keyboard", ImGuiTreeNodeFlags_DefaultOpen)) {
-            int sens = static_cast<int>(in.mouse_sensitivity);
-            if (ImGui::SliderInt("Mouse Sensitivity (%)", &sens, 10, 400)) {
-                in.mouse_sensitivity = static_cast<uint32_t>(sens);
+            float sens = static_cast<float>(in.mouse_sensitivity) / 100.0f;
+            if (ImGui::SliderFloat("Mouse Sensitivity", &sens, 0.01f, 3.00f, "%.2f")) {
+                in.mouse_sensitivity = static_cast<uint32_t>(std::lround(std::clamp(sens, 0.01f, 3.00f) * 100.0f));
                 mouse_changed = true;
             }
-            int ads = static_cast<int>(in.mouse_ads_sensitivity);
-            if (ImGui::SliderInt("ADS Sensitivity (%)", &ads, 25, 400)) {
-                in.mouse_ads_sensitivity = static_cast<uint32_t>(ads);
+            float ads = static_cast<float>(in.mouse_ads_sensitivity) / 100.0f;
+            if (ImGui::SliderFloat("ADS Sensitivity", &ads, 0.01f, 3.00f, "%.2f")) {
+                in.mouse_ads_sensitivity = static_cast<uint32_t>(std::lround(std::clamp(ads, 0.01f, 3.00f) * 100.0f));
                 mouse_changed = true;
             }
             int dz = std::min(static_cast<int>(in.mouse_deadzone), 30);
@@ -337,21 +535,23 @@ void DrawUi(double fps) {
                     {"Mouse", "Aim / Look (Right Stick)"},
                     {"Left Click", "Shoot (Right Trigger)"},
                     {"Right Click", "Focus / Scope Mode (Left Trigger)"},
-                    {"Middle Click / V", "Adjust Scope / Hold Breath (R3)"},
-                    {"E / Space / Enter", "Perform Action / Clamber / Confirm (A)"},
-                    {"C / Ctrl / Backspace", "Change Stance / Back (B)"},
+                    {"Middle Click / B", "Adjust Scope / Hold Breath (R3)"},
+                    {"Q / E", "Lean Left / Right (LB + Stick)"},
+                    {"Alt / Mouse4", "Lean Modifier (LB)"},
+                    {"F / Space / Enter", "Perform Action / Clamber / Confirm (A)"},
+                    {"C / X / Ctrl / Backspace", "Change Stance (Crouch / Prone) / Back (B)"},
                     {"R", "Reload Weapon (X)"},
-                    {"Q / Mouse Wheel", "Select Previous Weapon (Y)"},
+                    {"Mouse Wheel / Z", "Select Previous Weapon (Y)"},
                     {"Shift", "Sprint (L3)"},
-                    {"Alt / Z / Mouse4", "Lean (LB)"},
-                    {"F / Mouse5", "Toggle Leader Chat / Medic (RB)"},
+                    {"H / Mouse5", "Toggle Leader Chat / Medic (RB)"},
                     {"1 / Left Arrow", "Primary Weapon / Left (D-Pad Left)"},
                     {"2 / Right Arrow", "Secondary Weapon / Right (D-Pad Right)"},
-                    {"3 / N / Up Arrow", "NVG / Equipment / Up (D-Pad Up)"},
-                    {"4 / G / Down Arrow", "Select Grenade / Down (D-Pad Down)"},
+                    {"V / N / 3 / Up Arrow", "NVG / Equipment / Up (D-Pad Up)"},
+                    {"G / 4 / Down Arrow", "Select Grenade / Down (D-Pad Down)"},
                     {"Esc / P", "Pause / Start (Start)"},
                     {"Tab", "Intel Map / Scoreboard (Back)"},
                     {"T", "Voice Push-to-Talk"},
+                    {"F2", "Toggle Developer Console"},
                     {"F9", "Toggle Mouse Capture"},
                     {"F10", "Toggle This Overlay"},
                 };
@@ -379,7 +579,7 @@ void DrawUi(double fps) {
             }
             ImGui::Text("Unlocked: %zu / %zu  |  Gamerscore: %u / %u G", unlocked_count, g_achievements.size(),
                         earned_g, total_g);
-            if (ImGui::BeginChild("AchievementsList", ImVec2(0.0f, 220.0f), ImGuiChildFlags_Border)) {
+            if (ImGui::BeginChild("AchievementsList", ImVec2(0.0f, 220.0f), ImGuiChildFlags_Borders)) {
                 if (ImGui::BeginTable("AchievementsTable", 4,
                                       ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
                     ImGui::TableSetupColumn("Status", ImGuiTableColumnFlags_WidthFixed, 44.0f);
@@ -410,7 +610,7 @@ void DrawUi(double fps) {
 
     if (!open && IsMenuOpen()) {
         ToggleMenu();
-        if (SnapshotInputSettings().mouse_capture) SetMouseCapture(true);
+        if (!IsConsoleOpen() && SnapshotInputSettings().mouse_capture) SetMouseCapture(true);
     }
 }
 
