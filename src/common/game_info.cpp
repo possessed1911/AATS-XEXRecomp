@@ -13,6 +13,7 @@ auto& g_in = aarmy::GetInputSettings();
 constexpr uint8_t kTexFlagHdrScene = 1;
 constexpr uint8_t kTexFlagHdrLum = 2;
 constexpr uint8_t kTexFlagHdrBlitSat = 4;
+constexpr uint8_t kTexFlagShadowMap = 8;
 
 uint32_t Be32(const uint8_t* p) {
     uint32_t v;
@@ -32,6 +33,89 @@ public:
                "static bool g_aats_has_hdr_scene = false;\n"
                "static float4 g_aats_pass_col = 0;\n"
                "static bool g_aats_has_pass_col = false;\n";
+    }
+
+    std::string Helpers() const override {
+        return "static const float3 kAatsPcfTaps[32] = {\n"
+               "    float3(-0.159645,  0.146248, 0.981250),\n"
+               "    float3( 0.349802, -0.222516, 0.931250),\n"
+               "    float3( 0.179414,  0.572001, 0.856250),\n"
+               "    float3(-0.089440, -0.690200, 0.806250),\n"
+               "    float3(-0.738878,  0.030555, 0.781250),\n"
+               "    float3( 0.812360,  0.109302, 0.731250),\n"
+               "    float3(-0.357888,  0.855156, 0.656250),\n"
+               "    float3( 0.536596, -0.834530, 0.606250),\n"
+               "    float3( 0.125000,  0.000000, 0.993750),\n"
+               "    float3( 0.024436, -0.278438, 0.968750),\n"
+               "    float3( 0.201222,  0.262459, 0.956250),\n"
+               "    float3(-0.369268, -0.065318, 0.943750),\n"
+               "    float3(-0.117002,  0.435242, 0.918750),\n"
+               "    float3(-0.223136, -0.429634, 0.906250),\n"
+               "    float3( 0.484115,  0.176798, 0.893750),\n"
+               "    float3(-0.503641,  0.207896, 0.881250),\n"
+               "    float3( 0.242788, -0.518824, 0.868750),\n"
+               "    float3(-0.540757, -0.313380, 0.843750),\n"
+               "    float3( 0.634370, -0.139464, 0.831250),\n"
+               "    float3(-0.387146,  0.550675, 0.818750),\n"
+               "    float3( 0.549072,  0.462758, 0.793750),\n"
+               "    float3( 0.538955, -0.536332, 0.768750),\n"
+               "    float3(-0.036058,  0.779792, 0.756250),\n"
+               "    float3(-0.512818, -0.614527, 0.743750),\n"
+               "    float3(-0.688311,  0.478909, 0.718750),\n"
+               "    float3( 0.188086, -0.836061, 0.706250),\n"
+               "    float3( 0.435033,  0.759191, 0.693750),\n"
+               "    float3(-0.850448, -0.271316, 0.681250),\n"
+               "    float3( 0.826102, -0.381680, 0.668750),\n"
+               "    float3(-0.319407, -0.888034, 0.643750),\n"
+               "    float3( 0.849909,  0.446688, 0.631250),\n"
+               "    float3(-0.944035,  0.248845, 0.618750),\n"
+               "};\n"
+               "float4 AatsShadowPcf(Texture2DArray<float4> tex, SamplerState smp, float3 tc, float ref_z, bool flipped, float2 px) {\n"
+               "    float3 sz;\n"
+               "    tex.GetDimensions(sz.x, sz.y, sz.z);\n"
+               "    float slice = floor(tc.z * sz.z);\n"
+               "    float3 dpdx = float3(ddx_fine(tc.x), ddx_fine(tc.y), ddx_fine(ref_z));\n"
+               "    float3 dpdy = float3(ddy_fine(tc.x), ddy_fine(tc.y), ddy_fine(ref_z));\n"
+               "    float det = dpdx.x * dpdy.y - dpdx.y * dpdy.x;\n"
+               "    float2 dz_duv = abs(det) > 1e-10\n"
+               "        ? float2(dpdy.y * dpdx.z - dpdx.y * dpdy.z, dpdx.x * dpdy.z - dpdy.x * dpdx.z) / det\n"
+               "        : float2(0.0, 0.0);\n"
+               "    float ign = frac(52.9829189 * frac(dot(floor(px), float2(0.06711056, 0.00583715))));\n"
+               "    float s, c;\n"
+               "    sincos(ign * 6.2831853, s, c);\n"
+               "    float2 radius = 2.75 / sz.xy;\n"
+               "    float2 rx = float2(c, s) * radius;\n"
+               "    float2 ry = float2(-s, c) * radius;\n"
+               "    float hits = 0.0;\n"
+               "    float acc = 0.0;\n"
+               "    [unroll] for (uint k = 0; k < 8; k++) {\n"
+               "        float3 t = kAatsPcfTaps[k];\n"
+               "        float2 off = rx * t.x + ry * t.y;\n"
+               "        float d = tex.SampleLevel(smp, float3(tc.xy + off, slice), 0).x;\n"
+               "        float tap_z = ref_z + clamp(dot(off, dz_duv), -0.005, 0.005);\n"
+               "        float lit = flipped ? (d > tap_z ? 1.0 : 0.0) : (tap_z > d ? 1.0 : 0.0);\n"
+               "        hits += lit;\n"
+               "        acc += lit * t.z;\n"
+               "    }\n"
+               "    float v = hits * 0.125;\n"
+               "    [branch] if (hits > 0.0 && hits < 8.0) {\n"
+               "        [unroll] for (uint k = 8; k < 32; k++) {\n"
+               "            float3 t = kAatsPcfTaps[k];\n"
+               "            float2 off = rx * t.x + ry * t.y;\n"
+               "            float d = tex.SampleLevel(smp, float3(tc.xy + off, slice), 0).x;\n"
+               "            float tap_z = ref_z + clamp(dot(off, dz_duv), -0.005, 0.005);\n"
+               "            acc += flipped ? (d > tap_z ? t.z : 0.0) : (tap_z > d ? t.z : 0.0);\n"
+               "        }\n"
+               "        v = acc * 0.0390625;\n"
+               "    }\n"
+               "    return float4(v, v, v, v);\n"
+               "}\n";
+    }
+
+    std::string Compare(const gpu::CompareSite& site) const override {
+        if (site.flags != kTexFlagShadowMap || !site.stacked) return {};
+        return "AatsShadowPcf(t" + std::to_string(site.texture) + ", " + site.sampler + ", " + site.coords + ", " +
+               site.value + ", " + (site.flipped ? "true" : "false") + ", g_pixel)";
     }
 
     std::string Fetched(uint32_t, uint8_t flags) const override {
@@ -61,6 +145,7 @@ public:
 
 enum class DrawKind { None, FinalBlit, BlitSaturate };
 thread_local DrawKind t_draw_kind = DrawKind::None;
+thread_local bool t_has_3d_tex = false;
 
 class AatsGpuExtension final : public gpu::Extension {
 public:
@@ -92,14 +177,22 @@ public:
 
     void BeginDraw(const gpu::State& s) override {
         t_draw_kind = DrawKind::None;
+        t_has_3d_tex = false;
+        if (!s.ps || !s.fetch) return;
+        const gpu::ShaderInfo* ps_info = gpu::GetShaderInfo(s.ps);
+        if (!ps_info) return;
+        for (const gpu::TextureBinding& b : ps_info->textures) {
+            if (b.dimension == uint8_t(xenos::Dimension::D3)) {
+                t_has_3d_tex = true;
+                break;
+            }
+        }
         const app::Settings& cfg = app::Get();
         const bool need_pre_hud = cfg.motion_blur || (cfg.dof && app::IsAdsActive());
-        if ((!hdr_active_ && !need_pre_hud) || !s.ps || !s.fetch) return;
+        if (!hdr_active_ && !need_pre_hud) return;
         uint32_t target_fmt = (s.Reg(gpu::kRbColorInfo) >> 16) & 0xF;
         uint32_t target_w = std::max(s.Reg(gpu::kRbSurfaceInfo) & 0x3FFF, s.tiled_width);
         if (target_fmt != 0 || target_w < guest_w_) return;
-        const gpu::ShaderInfo* ps_info = gpu::GetShaderInfo(s.ps);
-        if (!ps_info) return;
 
         if (hdr_active_) {
             bool has_0 = false, has_1 = false, has_10 = false, has_11 = false, has_5 = false;
@@ -137,9 +230,12 @@ public:
         }
     }
 
-    void EndDraw() override { t_draw_kind = DrawKind::None; }
+    void EndDraw() override {
+        t_draw_kind = DrawKind::None;
+        t_has_3d_tex = false;
+    }
 
-    bool NeedsSampled() const override { return hdr_active_ && t_draw_kind != DrawKind::None; }
+    bool NeedsSampled() const override { return t_has_3d_tex || (hdr_active_ && t_draw_kind != DrawKind::None); }
     bool NeedsConstants() const override { return hdr_active_ && t_draw_kind != DrawKind::None; }
     bool PreHudPostProcess() const override {
         const app::Settings& cfg = app::Get();
@@ -147,6 +243,12 @@ public:
     }
 
     void Sampled(const xenos::TextureFetch& t, bool resolve, uint8_t, uint8_t& flags) override {
+        if (resolve && t.dimension == xenos::Dimension::D2 && t.depth > 1 &&
+            (t.format == xenos::TexFormat::k_24_8 || t.format == xenos::TexFormat::k_24_8_FLOAT ||
+             t.format == xenos::TexFormat::k_32_FLOAT)) {
+            flags = kTexFlagShadowMap;
+            return;
+        }
         if (t_draw_kind == DrawKind::FinalBlit) {
             if (resolve && t.format == xenos::TexFormat::k_16_16_16_16_EXPAND && t.width >= guest_w_ &&
                 t.height >= guest_h_) {

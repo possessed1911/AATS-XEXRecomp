@@ -27,9 +27,9 @@ This port was created using the [Xbox 360 XEX Recomp](https://github.com/TGP482/
 - **HDR10 Output** - Native HDR10 (`R10G10B10A2` PQ BT.2020) swapchain and tone-mapping integration on Direct3D 12, Direct3D 11, and Vulkan when Windows HDR is active, with adjustable peak brightness and paper white nits.
 
 ### Graphics
-- **Direct3D 12, Direct3D 11 & Vulkan Backends** - Multi-threaded D3D12 and Vulkan command recording plus native D3D11 backend, all with live-toggleable Async Shaders, stacked 2D texture arrays, MSAA (`Off` / `2x` / `4x` / `8x`), and forced anisotropic texture filtering (`Off` / `2x` / `4x` / `8x` / `16x`).
+- **Direct3D 12, Direct3D 11 & Vulkan Backends** - Native Direct3D 12, Direct3D 11, and Vulkan backends with full visual parity, cross-frame static VRAM geometry caching, hardware MSAA resolves, 2-stage Vogel-disk shadow PCF, live-toggleable Async Shaders, stacked 2D texture arrays, MSAA (`Off` / `2x` / `4x` / `8x`), and forced anisotropic texture filtering (`Off` / `2x` / `4x` / `8x` / `16x`).
 - **Custom Textures & Dumping** - Supports texture replacements (`textures\replacement\`) and texture dumping (`textures\dumps\`).
-- **Performance Profiler** - Built-in frame/GPU/CPU breakdown overlay and logging across all three renderers, toggleable from the `F10` menu.
+- **Performance Profiler** - Built-in frame/GPU/CPU breakdown and per-pass GPU timestamps (shadow cascades, main scene, resolves, post-processing, present) across all three renderers, toggleable from the `F10` menu.
 
 ### Controller & Input
 - **Mouse & Keyboard** - Raw 1:1 mouse aim (linear curve, high-FPS ADS support) with calibrated `0.01–3.00` Mouse & ADS sensitivity sliders (`1.00` = `0.022°/count`, defaults `2.00` / `1.00`), aim response floor, Y-invert, and `F9` mouse-capture toggle.
